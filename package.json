@@ -1,0 +1,2 @@
+{"name":"toolbar-morph","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build"},"devDependencies":{"@sveltejs/vite-plugin-svelte":"^6.2.4","svelte":"5.57.2","vite":"^7.3.0"}}
+
