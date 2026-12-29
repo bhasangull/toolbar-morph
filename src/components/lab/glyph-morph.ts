@@ -192,7 +192,7 @@ export function outline(node: SVGPathElement, initial: Letter) {
 			const interpolate = morph(start.loops, target.loops);
 			const time = performance.now();
 			function animate(now: number) {
-				const progress = Math.max(0, (now - time) / 520);
+				const progress = Math.max(0, (now - time) / 260);
 				if (progress >= 1) {
 					settle(target);
 					return;
