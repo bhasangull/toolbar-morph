@@ -458,7 +458,7 @@
 		outline: 2px solid currentColor;
 		outline-offset: -2px;
 	}
-	button:active {
+	button:not(.tool):active {
 		scale: 0.9;
 	}
 
@@ -479,7 +479,6 @@
 		transition:
 			opacity 0.17s,
 			transform 0.48s var(--ease),
-			scale 0.15s,
 			background 0.2s;
 	}
 	.tool {
@@ -584,12 +583,6 @@
 	}
 	.wheel {
 		transition: transform 0.55s var(--ease);
-	}
-	@media (hover: hover) {
-		.tool:hover,
-		.choices button:hover {
-			scale: 1.07;
-		}
 	}
 	.choices svg {
 		width: 1.1em;
