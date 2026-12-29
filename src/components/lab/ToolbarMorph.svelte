@@ -33,6 +33,15 @@
 	const text = $derived(message || greeting);
 	const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 	const letters = $derived(Array.from(segmenter.segment(text), (item) => item.segment));
+	// Each letter keeps a shared center as the typeface changes its advance.
+	function measureLetter(node: HTMLSpanElement) {
+		const slot = node.parentElement!;
+		const observer = new ResizeObserver(([entry]) => {
+			slot.style.width = entry.contentRect.width + 'px';
+		});
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}
 	let dock: HTMLDivElement;
 	let opener: HTMLButtonElement;
 	function clickTone(n: number) {
@@ -116,12 +125,22 @@
 	<div class="sample">
 		<div
 			class="word"
-			data-face={shown[0]}
+			class:italic={shown[0] === 2}
 			style:font-size={Math.min(2.95, 18 / Math.max(1, letters.length)) + 'em'}
 		>
-			<div class="render" aria-hidden="true">{text}</div>
+			<div class="render" aria-hidden="true">
+				{#each letters as letter, index (index)}
+					<span class="slot">
+						<span class="measure" use:measureLetter data-face={shown[0]}>{letter}</span>
+						{#each options[0] as face, i (face)}
+							<span class="glyph" data-face={i} class:visible={i === shown[0]}>{letter}</span>
+						{/each}
+					</span>
+				{/each}
+			</div>
 			<input
 				type="text"
+				data-face={shown[0]}
 				maxlength="12"
 				bind:value={message}
 				placeholder={greeting}
@@ -242,9 +261,44 @@
 		text-align: center;
 	}
 	.render {
+		display: flex;
+		justify-content: center;
 		white-space: pre;
-
+		--blend: 340ms cubic-bezier(0.22, 0.72, 0.24, 1);
 		pointer-events: none;
+	}
+	.slot {
+		position: relative;
+		flex: none;
+		transition: width var(--blend);
+	}
+	.measure {
+		display: block;
+		width: max-content;
+		visibility: hidden;
+	}
+	.glyph {
+		position: absolute;
+		top: 0;
+		left: 50%;
+		translate: -50% 0;
+		opacity: 0;
+		filter: blur(0.045em);
+		transform-origin: 50% 75%;
+		transition:
+			opacity 280ms ease-in-out,
+			filter 280ms ease-in-out,
+			transform var(--blend);
+	}
+	.glyph.visible {
+		opacity: 1;
+		filter: none;
+	}
+	.italic .glyph:not([data-face='2']) {
+		transform: skewX(-11deg);
+	}
+	.word:not(.italic) .glyph[data-face='2'] {
+		transform: skewX(11deg);
 	}
 	input {
 		position: absolute;
@@ -264,6 +318,9 @@
 		opacity: 1;
 		outline: none;
 		box-shadow: 0 1px var(--tone);
+	}
+	.word:focus-within .slot {
+		transition: none;
 	}
 	.word:focus-within .render {
 		visibility: hidden;
