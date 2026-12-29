@@ -5,41 +5,29 @@
 
 	let { locale, autoplay = false }: { locale: 'tr' | 'en'; autoplay?: boolean } = $props();
 	const tr = $derived(locale === 'tr');
-	const tools = $derived(
-		tr ? ['Yazı tipi', 'Renk', 'Simge', 'Hareket'] : ['Typeface', 'Color', 'Symbol', 'Motion'],
-	);
+	const tools = $derived(tr ? ['Yazı tipi', 'Renk', 'Simge'] : ['Typeface', 'Color', 'Symbol']);
 	const options = $derived(
 		tr
 			? [
 					['Klasik', 'Modern', 'İtalik', 'Daktilo', 'Kalın'],
 					['Varsayılan', 'Mercan', 'Yeşil', 'Mavi', 'Mor', 'Bal'],
 					['Yıldız', 'Kalp', 'Çiçek', 'Gülümseme', 'Ay', 'Simgesiz'],
-					['Durgun', 'Dalga', 'Sıçrama', 'Salınım', 'Nabız'],
 				]
 			: [
 					['Classic', 'Modern', 'Italic', 'Mono', 'Heavy'],
 					['Default', 'Coral', 'Green', 'Blue', 'Purple', 'Honey'],
 					['Star', 'Heart', 'Flower', 'Smile', 'Moon', 'No symbol'],
-					['Still', 'Wave', 'Bounce', 'Swing', 'Pulse'],
 				],
 	);
 	const colors = ['var(--fg)', '#ed775b', '#41ac89', '#5897e9', '#ab83ec', '#dc9a35'];
 	const sound = sliderSound();
 	onDestroy(sound.dispose);
 	let active = $state(-1);
-	let selected = $state([2, 0, 0, 1]);
+	let selected = $state([2, 0, 0]);
 	let hover = $state(-1);
-	let replay = $state(0);
 	const shown = $derived(
 		selected.map((value, index) => (index === active && hover >= 0 ? hover : value)),
 	);
-	const motions = [
-		'M5 5v14M19 5v14',
-		'M2 12Q7 0 12 12T22 12',
-		'M4 19h16M6 14q6-21 12 0',
-		'M3 13Q12 24 21 13M12 3v12',
-		'M2 12h5l3-8 4 16 3-8h5',
-	];
 	let message = $state('');
 	const greeting = $derived(tr ? 'Merhaba' : 'Hello');
 	const text = $derived(message || greeting);
@@ -62,7 +50,6 @@
 	}
 	function pick(i: number) {
 		if (active < 0) return;
-		if (active === 3 && shown[3] === i) replay++;
 		selected[active] = i;
 		hover = -1;
 		clickTone(i);
@@ -70,7 +57,7 @@
 	onMount(() => {
 		if (autoplay) {
 			if (prefersReducedMotion.current) return;
-			const sequence = [1, 3, 2, 0];
+			const sequence = [1, 2, 0];
 			let step = 0;
 			const timer = setInterval(() => {
 				const phase = step % 4;
@@ -125,17 +112,6 @@
 	</svg>
 {/snippet}
 
-{#snippet motion(n: number)}
-	<svg
-		viewBox="0 0 24 24"
-		fill="none"
-		stroke="currentColor"
-		stroke-width="2"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-		aria-hidden="true"><path d={motions[n]} /></svg
-	>
-{/snippet}
 <div class="maker" class:preview={autoplay} style:--tone={colors[shown[1]]}>
 	<div class="sample">
 		<div
@@ -143,13 +119,7 @@
 			data-face={shown[0]}
 			style:font-size={Math.min(2.95, 18 / Math.max(1, letters.length)) + 'em'}
 		>
-			{#key shown[0]}
-				<div class="render" aria-hidden="true" data-motion={shown[3]}>
-					{#key shown[3] + ':' + replay}
-						{#each letters as letter, j (j)}<span style:--j={j}>{letter}</span>{/each}
-					{/key}
-				</div>
-			{/key}
+			<div class="render" aria-hidden="true">{text}</div>
 			<input
 				type="text"
 				maxlength="12"
@@ -168,7 +138,7 @@
 		class:open={active >= 0}
 		role="group"
 		aria-label={tr ? 'Araçlar' : 'Tools'}
-		style:--size={active >= 0 ? 8 + options[active].length * 2.5 : 14.15}
+		style:--size={active >= 0 ? 8 + options[active].length * 2.5 : 10.8}
 	>
 		{#each tools as tool, i (tool)}
 			<button
@@ -184,9 +154,7 @@
 			>
 				{#if i === 0}<span class="letters">Aa</span>
 				{:else if i === 1}<span class="wheel"></span>
-				{:else if i === 2}{@render symbol(
-						selected[2] === 5 ? 0 : selected[2],
-					)}{:else}{@render motion(1)}{/if}
+				{:else}{@render symbol(selected[2] === 5 ? 0 : selected[2])}{/if}
 			</button>
 		{/each}
 		{#each options as choices, group (group)}
@@ -213,7 +181,7 @@
 					>
 						{#if group === 0}<span data-face={i}>Aa</span>
 						{:else if group === 1}<span class="swatch" style:background={colors[i]}></span>
-						{:else if group === 2}{@render symbol(i)}{:else}{@render motion(i)}{/if}
+						{:else}{@render symbol(i)}{/if}
 					</button>
 				{/each}
 			</div>
@@ -275,93 +243,8 @@
 	}
 	.render {
 		white-space: pre;
-		animation: enter 0.32s var(--ease);
+
 		pointer-events: none;
-	}
-	.render span {
-		display: inline-block;
-		animation-duration: 3.6s;
-		animation-iteration-count: infinite;
-		animation-delay: calc(var(--j) * 55ms);
-		transform-origin: center bottom;
-	}
-	[data-motion='1'] span {
-		animation-name: wave;
-	}
-	[data-motion='2'] span {
-		animation-name: bounce;
-	}
-	[data-motion='3'] span {
-		animation-name: swing;
-	}
-	[data-motion='4'] span {
-		animation-name: pulse;
-	}
-	@keyframes enter {
-		from {
-			opacity: 0;
-			transform: translateY(0.12em) scale(0.96);
-		}
-	}
-	@keyframes wave {
-		0%,
-		22%,
-		100% {
-			transform: none;
-		}
-		9% {
-			transform: translateY(-0.16em);
-		}
-		16% {
-			transform: translateY(0.035em);
-		}
-	}
-	@keyframes bounce {
-		0%,
-		27%,
-		100% {
-			transform: none;
-		}
-		4%,
-		18% {
-			transform: scale(1.08, 0.87);
-		}
-		11% {
-			transform: translateY(-0.3em) scale(0.96, 1.05);
-		}
-		22% {
-			transform: translateY(-0.045em);
-		}
-	}
-	@keyframes swing {
-		0%,
-		28%,
-		100% {
-			transform: none;
-		}
-		7% {
-			transform: rotate(-10deg);
-		}
-		15% {
-			transform: rotate(9deg);
-		}
-		22% {
-			transform: rotate(-3deg);
-		}
-	}
-	@keyframes pulse {
-		0%,
-		25%,
-		100% {
-			transform: none;
-		}
-		6%,
-		17% {
-			transform: scale(1.14);
-		}
-		11% {
-			transform: scale(0.98);
-		}
 	}
 	input {
 		position: absolute;
