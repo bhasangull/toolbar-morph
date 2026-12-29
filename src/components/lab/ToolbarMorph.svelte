@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { outline } from './glyph-morph';
 	import { sliderSound } from './slider-sound';
 
 	let { locale, autoplay = false }: { locale: 'tr' | 'en'; autoplay?: boolean } = $props();
@@ -33,15 +34,6 @@
 	const text = $derived(message || greeting);
 	const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 	const letters = $derived(Array.from(segmenter.segment(text), (item) => item.segment));
-	// Each letter keeps a shared center as the typeface changes its advance.
-	function measureLetter(node: HTMLSpanElement) {
-		const slot = node.parentElement!;
-		const observer = new ResizeObserver(([entry]) => {
-			slot.style.width = entry.contentRect.width + 'px';
-		});
-		observer.observe(node);
-		return { destroy: () => observer.disconnect() };
-	}
 	let dock: HTMLDivElement;
 	let opener: HTMLButtonElement;
 	function clickTone(n: number) {
@@ -123,18 +115,22 @@
 
 <div class="maker" class:preview={autoplay} style:--tone={colors[shown[1]]}>
 	<div class="sample">
-		<div
-			class="word"
-			class:italic={shown[0] === 2}
-			style:font-size={Math.min(2.95, 18 / Math.max(1, letters.length)) + 'em'}
-		>
+		<div class="word" style:font-size={Math.min(2.95, 18 / Math.max(1, letters.length)) + 'em'}>
 			<div class="render" aria-hidden="true">
 				{#each letters as letter, index (index)}
 					<span class="slot">
-						<span class="measure" use:measureLetter data-face={shown[0]}>{letter}</span>
-						{#each options[0] as face, i (face)}
-							<span class="glyph" data-face={i} class:visible={i === shown[0]}>{letter}</span>
-						{/each}
+						<span class="fallback" data-face={shown[0]}>{letter}</span>
+						<svg viewBox="0 0 400 300" class="letter-path" aria-hidden="true"
+							><path
+								fill="currentColor"
+								fill-rule="evenodd"
+								use:outline={{
+									text: letter,
+									face: shown[0],
+									reduced: prefersReducedMotion.current,
+								}}
+							/></svg
+						>
 					</span>
 				{/each}
 			</div>
@@ -256,7 +252,7 @@
 	.word {
 		position: relative;
 		font: 600 1em/1.35 system-ui;
-		letter-spacing: -0.055em;
+		letter-spacing: -0.025em;
 		min-width: 2em;
 		text-align: center;
 	}
@@ -264,41 +260,26 @@
 		display: flex;
 		justify-content: center;
 		white-space: pre;
-		--blend: 340ms cubic-bezier(0.22, 0.72, 0.24, 1);
 		pointer-events: none;
 	}
 	.slot {
 		position: relative;
 		flex: none;
-		transition: width var(--blend);
+
+		height: 1.35em;
 	}
-	.measure {
-		display: block;
-		width: max-content;
+	.slot:global([style]) .fallback {
 		visibility: hidden;
 	}
-	.glyph {
+	.slot .letter-path {
 		position: absolute;
-		top: 0;
 		left: 50%;
-		translate: -50% 0;
-		opacity: 0;
-		filter: blur(0.045em);
-		transform-origin: 50% 75%;
-		transition:
-			opacity 280ms ease-in-out,
-			filter 280ms ease-in-out,
-			transform var(--blend);
-	}
-	.glyph.visible {
-		opacity: 1;
-		filter: none;
-	}
-	.italic .glyph:not([data-face='2']) {
-		transform: skewX(-11deg);
-	}
-	.word:not(.italic) .glyph[data-face='2'] {
-		transform: skewX(11deg);
+		top: 50%;
+		translate: -50% -50%;
+		width: 2em;
+		height: 1.5em;
+		max-width: none;
+		overflow: visible;
 	}
 	input {
 		position: absolute;
@@ -319,9 +300,7 @@
 		outline: none;
 		box-shadow: 0 1px var(--tone);
 	}
-	.word:focus-within .slot {
-		transition: none;
-	}
+
 	.word:focus-within .render {
 		visibility: hidden;
 	}
@@ -332,7 +311,7 @@
 	[data-face='4'] {
 		font-family: Arial, sans-serif;
 		font-weight: 900;
-		letter-spacing: -0.06em;
+		letter-spacing: -0.018em;
 	}
 	[data-face='1'] {
 		font-family: system-ui;
